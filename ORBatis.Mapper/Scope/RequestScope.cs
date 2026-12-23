@@ -30,6 +30,7 @@ using IBatisNet.DataMapper.Configuration.Statements;
 using IBatisNet.DataMapper.DataExchange;
 using IBatisNet.DataMapper.MappedStatements;
 using System.Collections;
+using System.Collections.Generic;
 using System.Data;
 using System.Runtime.CompilerServices;
 #endregion
@@ -142,12 +143,18 @@ namespace IBatisNet.DataMapper.Scope
         internal AutoColumnMap ColumnMap { get; set; }
 
         /// <summary>
+        ///     Column positions by name for the result set being read, or null before the first lookup.
+        /// </summary>
+        internal Dictionary<string, int> ColumnOrdinals { get; set; }
+
+        /// <summary>
         ///     Moves to the next result map.
         /// </summary>
         /// <returns></returns>
         public bool MoveNextResultMap()
         {
             ColumnMap = null;
+            ColumnOrdinals = null;
 
             if (_currentResultMapIndex < Statement.ResultsMap.Count - 1)
             {

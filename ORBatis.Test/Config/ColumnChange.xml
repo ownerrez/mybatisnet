@@ -15,5 +15,9 @@
     <select id="SelectExplicit" resultMap="Explicit">
       $value$
     </select>
+    <select id="SelectWithCount" resultClass="ColumnChangeRow,int">
+      $value$;
+      select 5
+    </select>
   </statements>
 </sqlMap>
