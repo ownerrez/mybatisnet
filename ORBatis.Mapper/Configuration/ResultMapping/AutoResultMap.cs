@@ -44,6 +44,8 @@ namespace IBatisNet.DataMapper.Configuration.ResultMapping
 
         [NonSerialized] private IDataExchange _dataExchange;
 
+        [NonSerialized] private volatile AutoColumnMap _columnMap;
+
         /// <summary>
         ///     Initializes a new instance of the <see cref="AutoResultMap" /> class.
         /// </summary>
@@ -55,15 +57,6 @@ namespace IBatisNet.DataMapper.Configuration.ResultMapping
             Class = resultClass;
             _resultClassFactory = resultClassFactory;
             _dataExchange = dataExchange;
-        }
-
-        /// <summary>
-        ///     Clones this instance.
-        /// </summary>
-        /// <returns></returns>
-        public AutoResultMap Clone()
-        {
-            return new AutoResultMap(Class, _resultClassFactory, _dataExchange);
         }
 
         /// <summary>
@@ -94,6 +87,15 @@ namespace IBatisNet.DataMapper.Configuration.ResultMapping
             }
 
             return _resultClassFactory.CreateInstance(null);
+        }
+
+        /// <summary>
+        ///     The map built from the last column set a request read. Replace it whole; another request may be reading it.
+        /// </summary>
+        internal AutoColumnMap ColumnMap
+        {
+            get => _columnMap;
+            set => _columnMap = value;
         }
 
         #region IResultMap Members

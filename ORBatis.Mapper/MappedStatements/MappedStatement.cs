@@ -1153,11 +1153,14 @@ namespace IBatisNet.DataMapper.MappedStatements
         /// <summary>
         ///     Executes the SQL and retuns all rows selected.
         /// </summary>
-        public virtual Task<IList<T>> ExecuteQueryForListAsync<T>(ISqlMapSession session, object parameterObject, CancellationToken cancellationToken = default)
+        public virtual async Task<IList<T>> ExecuteQueryForListAsync<T>(ISqlMapSession session, object parameterObject, CancellationToken cancellationToken = default)
         {
             var request = Statement.Sql.GetRequestScope(this, parameterObject, session);
             PreparedCommand.Create(request, session, Statement, parameterObject);
-            return RunQueryForListAsync<T>(request, session, parameterObject, NO_SKIPPED_RESULTS, NO_MAXIMUM_RESULTS, cancellationToken);
+
+            var list = Statement.ListClass == null ? new List<T>() : Statement.CreateInstanceOfGenericListClass<T>();
+            await RunQueryForListAsync(request, session, parameterObject, list, cancellationToken).ConfigureAwait(false);
+            return list;
         }
 
         /// <summary>
@@ -1231,7 +1234,6 @@ namespace IBatisNet.DataMapper.MappedStatements
 
             using (var command = request.IDbCommand)
             {
-                request.MoveNextResultMap();
                 var dbCommand = UnwrapDbCommand(command);
                 var dbReader = await dbCommand.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                 IDataReader reader = new Commands.DataReaderDecorator(dbReader, request);
@@ -1239,6 +1241,7 @@ namespace IBatisNet.DataMapper.MappedStatements
                 {
                     do
                     {
+                        request.MoveNextResultMap();
                         while (await dbReader.ReadAsync(cancellationToken).ConfigureAwait(false))
                         {
                             var obj = _resultStrategy.Process(request, ref reader, null);
@@ -1447,7 +1450,6 @@ namespace IBatisNet.DataMapper.MappedStatements
                 else
                     list = Statement.CreateInstanceOfGenericListClass<T>();
 
-                request.MoveNextResultMap();
                 var dbCommand = UnwrapDbCommand(command);
                 var dbReader = await dbCommand.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                 IDataReader reader = new Commands.DataReaderDecorator(dbReader, request);
@@ -1455,6 +1457,7 @@ namespace IBatisNet.DataMapper.MappedStatements
                 {
                     do
                     {
+                        request.MoveNextResultMap();
                         while (await dbReader.ReadAsync(cancellationToken).ConfigureAwait(false))
                         {
                             var obj = (T)_resultStrategy.Process(request, ref reader, null);
