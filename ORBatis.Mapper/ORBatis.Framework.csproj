@@ -80,6 +80,7 @@
         <Compile Include="Configuration\ParameterMapping\ParameterProperty.cs"/>
         <Compile Include="Configuration\ParameterMapping\ParameterPropertyCollection.cs"/>
         <Compile Include="Configuration\ResultMapping\ArgumentProperty.cs"/>
+        <Compile Include="Configuration\ResultMapping\AutoColumnMap.cs"/>
         <Compile Include="Configuration\ResultMapping\AutoResultMap.cs"/>
         <Compile Include="Configuration\ResultMapping\Discriminator.cs"/>
         <Compile Include="Configuration\ResultMapping\DynamicResultMap.cs"/>

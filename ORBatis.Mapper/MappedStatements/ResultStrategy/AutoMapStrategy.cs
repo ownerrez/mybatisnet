@@ -48,17 +48,12 @@ namespace IBatisNet.DataMapper.MappedStatements.ResultStrategy
 
             if (outObject == null) outObject = (request.CurrentResultMap as AutoResultMap).CreateInstanceOfResultClass();
 
-            var resultMap = InitializeAutoResultMap(request, ref reader, ref outObject);
+            var resultMap = request.CurrentResultMap as AutoResultMap;
+            var properties = GetProperties(request, resultMap, reader, ref outObject);
 
-            // En configuration initialiser des AutoResultMap (IResultMap) avec uniquement leur class name et class et les mettres
-            // ds Statement.ResultsMap puis ds AutoMapStrategy faire comme AutoResultMap ds Java
-            // tester si la request.CurrentResultMap [AutoResultMap (IResultMap)] est initialis�e 
-            // [if (allowRemapping || getResultMappings() == null) {initialize(rs);] java
-            // si ( request.Statement.AllowRemapping || (request.CurrentResultMap as AutoResultMap).IsInitalized) ....
-
-            for (var index = 0; index < resultMap.Properties.Count; index++)
+            for (var index = 0; index < properties.Count; index++)
             {
-                var property = resultMap.Properties[index];
+                var property = properties[index];
                 resultMap.SetValueOfProperty(ref outObject, property,
                     property.GetDataBaseValue(reader));
             }
@@ -68,46 +63,35 @@ namespace IBatisNet.DataMapper.MappedStatements.ResultStrategy
         #endregion
 
         /// <summary>
-        ///     Auto-map the reader to the result object.
+        ///     Gets the properties to read from the current result set. Only its first row compares the columns,
+        ///     because this runs for every row.
         /// </summary>
-        /// <param name="request">The request.</param>
-        /// <param name="reader">The reader.</param>
-        /// <param name="resultObject">The result object.</param>
-        /// <returns>The AutoResultMap use to map the resultset.</returns>
-        private AutoResultMap InitializeAutoResultMap(RequestScope request, ref IDataReader reader, ref object resultObject)
+        private static ResultPropertyCollection GetProperties(RequestScope request, AutoResultMap resultMap, IDataReader reader, ref object resultObject)
         {
-            var resultMap = request.CurrentResultMap as AutoResultMap;
+            if (request.Statement.AllowRemapping) return ReaderAutoMapper.Build(request.DataExchangeFactory, reader, ref resultObject);
 
-            if (request.Statement.AllowRemapping)
+            if (request.ColumnMap == null) request.ColumnMap = GetColumnMap(request, resultMap, reader, ref resultObject);
+
+            return request.ColumnMap.Properties;
+        }
+
+        private static AutoColumnMap GetColumnMap(RequestScope request, AutoResultMap resultMap, IDataReader reader, ref object resultObject)
+        {
+            var columnMap = resultMap.ColumnMap;
+            if (columnMap != null && columnMap.Matches(reader)) return columnMap;
+
+            lock (resultMap)
             {
-                resultMap = resultMap.Clone();
-
-                var properties = ReaderAutoMapper.Build(
-                    request.DataExchangeFactory,
-                    reader,
-                    ref resultObject);
-
-                resultMap.Properties.AddRange(properties);
-            }
-            else
-            {
-                if (!resultMap.IsInitalized)
-                    lock (resultMap)
-                    {
-                        if (!resultMap.IsInitalized)
-                        {
-                            var properties = ReaderAutoMapper.Build(
-                                request.DataExchangeFactory,
-                                reader,
-                                ref resultObject);
-
-                            resultMap.Properties.AddRange(properties);
-                            resultMap.IsInitalized = true;
-                        }
-                    }
+                columnMap = resultMap.ColumnMap;
+                if (columnMap == null || !columnMap.Matches(reader))
+                {
+                    var properties = ReaderAutoMapper.Build(request.DataExchangeFactory, reader, ref resultObject);
+                    columnMap = new AutoColumnMap(reader, properties);
+                    resultMap.ColumnMap = columnMap;
+                }
             }
 
-            return resultMap;
+            return columnMap;
         }
     }
 }

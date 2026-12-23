@@ -137,11 +137,18 @@ namespace IBatisNet.DataMapper.Scope
         public IResultMap CurrentResultMap => Statement.ResultsMap[_currentResultMapIndex];
 
         /// <summary>
+        ///     The column map for the result set being read, or null before its first row.
+        /// </summary>
+        internal AutoColumnMap ColumnMap { get; set; }
+
+        /// <summary>
         ///     Moves to the next result map.
         /// </summary>
         /// <returns></returns>
         public bool MoveNextResultMap()
         {
+            ColumnMap = null;
+
             if (_currentResultMapIndex < Statement.ResultsMap.Count - 1)
             {
                 _currentResultMapIndex++;

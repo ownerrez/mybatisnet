@@ -98,6 +98,7 @@
         <Compile Include="Tests\AsyncCrudFacts.cs" />
         <Compile Include="Tests\AsyncFunctionalityFacts.cs" />
         <Compile Include="Tests\BasicFunctionalityFacts.cs" />
+        <Compile Include="Tests\ColumnChangeFacts.cs" />
         <Compile Include="Tests\GeneratedKeyReaderFacts.cs" />
         <Compile Include="Tests\SyncCrudFacts.cs" />
         <Compile Include="TypeHandlers\GuidByteArray.cs" />
@@ -108,6 +109,8 @@
       <EmbeddedResource Include="Config\SqlMap.config" />
       <EmbeddedResource Include="Config\SqlMapGeneratedKeys.config" />
       <EmbeddedResource Include="Config\GeneratedKeys.xml" />
+      <EmbeddedResource Include="Config\SqlMapColumnChange.config" />
+      <EmbeddedResource Include="Config\ColumnChange.xml" />
       <None Include="packages.config" />
     </ItemGroup>
     <ItemGroup>

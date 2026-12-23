@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<sqlMap namespace="ColumnChange" xmlns="http://ibatis.apache.org/mapping" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <resultMaps>
+    <resultMap id="Explicit" class="ColumnChangeRow">
+      <result property="Id" column="Id"/>
+      <result property="Second" column="Second"/>
+      <result property="Date" column="Date"/>
+      <result property="Name" column="Name"/>
+    </resultMap>
+  </resultMaps>
+  <statements>
+    <select id="Select" resultClass="ColumnChangeRow">
+      $value$
+    </select>
+    <select id="SelectExplicit" resultMap="Explicit">
+      $value$
+    </select>
+  </statements>
+</sqlMap>

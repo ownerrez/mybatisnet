@@ -1239,6 +1239,7 @@ namespace IBatisNet.DataMapper.MappedStatements
                 {
                     do
                     {
+                        request.ColumnMap = null;
                         while (await dbReader.ReadAsync(cancellationToken).ConfigureAwait(false))
                         {
                             var obj = _resultStrategy.Process(request, ref reader, null);
@@ -1455,6 +1456,7 @@ namespace IBatisNet.DataMapper.MappedStatements
                 {
                     do
                     {
+                        request.ColumnMap = null;
                         while (await dbReader.ReadAsync(cancellationToken).ConfigureAwait(false))
                         {
                             var obj = (T)_resultStrategy.Process(request, ref reader, null);
