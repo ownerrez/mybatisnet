@@ -25,6 +25,7 @@
 
 using IBatisNet.DataMapper.Scope;
 using System;
+using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
 using System.Globalization;
@@ -37,6 +38,9 @@ namespace IBatisNet.DataMapper.Commands
     /// </summary>
     public class DataReaderDecorator : IDataReader
     {
+        // Read once, because GetDateTime runs for every date in every row
+        private static readonly string _dateTimeFormat = ConfigurationManager.AppSettings["dateTimeFormat"];
+
         private readonly IDataReader _innerDataReader;
         private readonly RequestScope _request;
 
@@ -263,9 +267,7 @@ namespace IBatisNet.DataMapper.Commands
         /// </exception>
         DateTime IDataRecord.GetDateTime(int i)
         {
-            var dateTimeFormat = ConfigurationManager.AppSettings["dateTimeFormat"];
-
-            if (!string.IsNullOrWhiteSpace(dateTimeFormat) && _innerDataReader.GetFieldType(i) == typeof(string)) return DateTime.ParseExact(_innerDataReader.GetString(i), dateTimeFormat, CultureInfo.InvariantCulture);
+            if (!string.IsNullOrWhiteSpace(_dateTimeFormat) && _innerDataReader.GetFieldType(i) == typeof(string)) return DateTime.ParseExact(_innerDataReader.GetString(i), _dateTimeFormat, CultureInfo.InvariantCulture);
 
             return _innerDataReader.GetDateTime(i);
         }
@@ -421,7 +423,10 @@ namespace IBatisNet.DataMapper.Commands
         /// <returns>The index of the named field.</returns>
         int IDataRecord.GetOrdinal(string name)
         {
-            return _innerDataReader.GetOrdinal(name);
+            // An explicit resultMap asks for every column of every row, and the provider searches its columns on each call
+            if (_request.ColumnOrdinals == null) _request.ColumnOrdinals = ReadColumnOrdinals();
+
+            return _request.ColumnOrdinals.TryGetValue(name, out var ordinal) ? ordinal : _innerDataReader.GetOrdinal(name);
         }
 
         /// <summary>
@@ -487,5 +492,19 @@ namespace IBatisNet.DataMapper.Commands
         /// <value></value>
         object IDataRecord.this[int i] => _innerDataReader[i];
         #endregion
+
+        private Dictionary<string, int> ReadColumnOrdinals()
+        {
+            var ordinals = new Dictionary<string, int>(_innerDataReader.FieldCount, StringComparer.OrdinalIgnoreCase);
+
+            // The first of two columns with one name wins, as in the provider's search
+            for (var i = 0; i < _innerDataReader.FieldCount; i++)
+            {
+                var name = _innerDataReader.GetName(i);
+                if (!ordinals.ContainsKey(name)) ordinals.Add(name, i);
+            }
+
+            return ordinals;
+        }
     }
 }
