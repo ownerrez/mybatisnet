@@ -29,11 +29,14 @@ public class ColumnChangeFacts
     const string Added = "select 1 as Id, 99 as Unmapped, 10 as First, 20 as Second, cast('2026-01-15' as datetime) as Date, 'hello' as Name";
     const string Moved = "select 1 as Id, 20 as Second, 10 as First, 'hello' as Name, cast('2026-01-15' as datetime) as Date";
 
+    const string SwappedWithinAType = "select 1 as Id, 20 as Second, 10 as First, cast('2026-01-15' as datetime) as Date, 'hello' as Name";
+
     public static TheoryData<string, string, int> Changes => new TheoryData<string, string, int>
     {
         { Original, Dropped, 0 },
         { Original, Added, 10 },
         { Original, Moved, 10 },
+        { Original, SwappedWithinAType, 10 },
         { Dropped, Original, 10 },
     };
 
@@ -127,6 +130,29 @@ public class ColumnChangeFacts
                 (row, _, list) => list.Add((ColumnChangeRow)row), session);
             Assert.Collection(delegated, x => AssertRow(x, 10), x => AssertRow(x, 0));
         }
+    }
+
+    [Fact]
+    public async Task RowsThenCount_ReturnsBoth_InSyncAndAsyncReads()
+    {
+        var mapper = BuildMapper();
+
+        await using (var session = mapper.CreateSqlMapSession())
+        {
+            await session.OpenConnectionAsync();
+
+            AssertRowThenCount(mapper.QueryForList<object>("ColumnChange.SelectWithCount", Original, session));
+            AssertRowThenCount(await mapper.QueryForListAsync<object>("ColumnChange.SelectWithCount", Original, session));
+
+            var filled = new List<object>();
+            await mapper.QueryForListAsync("ColumnChange.SelectWithCount", Original, filled, session);
+            AssertRowThenCount(filled);
+
+            AssertRowThenCount(await mapper.QueryWithRowDelegateAsync<object>("ColumnChange.SelectWithCount", Original, (row, _, list) => list.Add(row), session));
+        }
+
+        static void AssertRowThenCount(IList<object> items) =>
+            Assert.Collection(items, x => AssertRow(Assert.IsType<ColumnChangeRow>(x), 10), x => Assert.Equal(5, x));
     }
 
     [Fact]
